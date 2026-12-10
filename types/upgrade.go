@@ -56,4 +56,7 @@ const (
 
 	// Cerrado is the upgrade name for Cerrado upgrade
 	Cerrado = "Cerrado"
+
+	// OracleMultiMessageAtomicity activates per-message rollback for oracle batches.
+	OracleMultiMessageAtomicity = "OracleMultiMessageAtomicity"
 )
