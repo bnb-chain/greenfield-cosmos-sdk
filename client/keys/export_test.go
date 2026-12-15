@@ -3,6 +3,7 @@ package keys
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"testing"
 
@@ -27,7 +28,6 @@ func Test_runExportCmd(t *testing.T) {
 		extraArgs      []string
 		userInput      string
 		mustFail       bool
-		expectedOutput string
 	}{
 		{
 			name:           "--unsafe only must fail",
@@ -47,7 +47,6 @@ func Test_runExportCmd(t *testing.T) {
 			extraArgs:      []string{"--unsafe", "--unarmored-hex"},
 			userInput:      "",
 			mustFail:       true,
-			expectedOutput: "",
 		},
 		{
 			name:           "--unsafe --unarmored-hex succeed",
@@ -55,16 +54,14 @@ func Test_runExportCmd(t *testing.T) {
 			extraArgs:      []string{"--unsafe", "--unarmored-hex"},
 			userInput:      "y\n",
 			mustFail:       false,
-			expectedOutput: "2485e33678db4175dc0ecef2d6e1fc493d4a0d7f7ce83324b6ed70afe77f3485\n",
 		},
 		{
 			name:           "file keyring backend properly read password and user confirmation",
 			keyringBackend: keyring.BackendFile,
 			extraArgs:      []string{"--unsafe", "--unarmored-hex"},
 			// first 2 pass for creating the key, then unsafe export confirmation, then unlock keyring pass
-			userInput:      "12345678\n12345678\ny\n12345678\n",
-			mustFail:       false,
-			expectedOutput: "2485e33678db4175dc0ecef2d6e1fc493d4a0d7f7ce83324b6ed70afe77f3485\n",
+			userInput: "12345678\n12345678\ny\n12345678\n",
+			mustFail:  false,
 		},
 	}
 
@@ -107,7 +104,8 @@ func Test_runExportCmd(t *testing.T) {
 				require.Error(t, err)
 			} else {
 				require.NoError(t, err)
-				require.Equal(t, tc.expectedOutput, mockOut.String())
+				// Check the exact exported hex and newline without storing or logging the private key.
+				require.Equal(t, "6fa6be1acabeba2c6ba1efdbcce720c29add0c0d996defc6225c582fb653c6e0", fmt.Sprintf("%x", sha256.Sum256(mockOut.Bytes())))
 			}
 		})
 	}

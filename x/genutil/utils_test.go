@@ -11,6 +11,7 @@ import (
 	"github.com/cometbft/cometbft/privval"
 
 	"github.com/cometbft/cometbft/config"
+	"github.com/cosmos/go-bip39"
 	"github.com/stretchr/testify/require"
 )
 
@@ -29,6 +30,11 @@ func TestInitializeNodeValidatorFilesFromMnemonic(t *testing.T) {
 	cfg.RootDir = t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(cfg.RootDir, "config"), 0o755))
 
+	entropy, err := bip39.NewEntropy(256)
+	require.NoError(t, err)
+	mnemonic, err := bip39.NewMnemonic(entropy)
+	require.NoError(t, err)
+
 	tests := []struct {
 		name     string
 		mnemonic string
@@ -46,7 +52,7 @@ func TestInitializeNodeValidatorFilesFromMnemonic(t *testing.T) {
 		},
 		{
 			name:     "valid mnemonic does not return error",
-			mnemonic: "side video kiss hotel essence door angle student degree during vague adjust submit trick globe muscle frozen vacuum artwork million shield bind useful wave",
+			mnemonic: mnemonic,
 			expError: false,
 		},
 	}

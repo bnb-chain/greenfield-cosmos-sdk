@@ -96,7 +96,11 @@ func Test_runAddCmdBasic(t *testing.T) {
 	})
 
 	// use valid mnemonic and complete recovery key generation successfully
-	mockIn.Reset("decide praise business actor peasant farm drastic weather extend front hurt later song give verb rhythm worry fun pond reform school tumble august one\n")
+	entropy, err := bip39.NewEntropy(256)
+	require.NoError(t, err)
+	mnemonic, err := bip39.NewMnemonic(entropy)
+	require.NoError(t, err)
+	mockIn.Reset(mnemonic + "\n")
 	require.NoError(t, cmd.ExecuteContext(ctx))
 
 	// use invalid mnemonic and fail recovery key generation

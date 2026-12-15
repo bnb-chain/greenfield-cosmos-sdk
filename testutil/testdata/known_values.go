@@ -1,6 +1,6 @@
 package testdata
 
-const (
-	// Tests expect a ledger device initialized to the following mnemonic
-	TestMnemonic = "equip will roof matter pink blind book anxiety banner elbow sun young"
-)
+import "github.com/cosmos/go-bip39"
+
+// TestMnemonic uses the public BIP-39 zero-entropy vector for reproducible Ledger tests.
+var TestMnemonic, _ = bip39.NewMnemonic(make([]byte, 16))
