@@ -183,14 +183,12 @@ const config = {
         darkTheme: darkCodeTheme,
         additionalLanguages: ["protobuf", "go-module"], // https://prismjs.com/#supported-languages
       },
-      ...(process.env.ALGOLIA_SEARCH_API_KEY && {
-        algolia: {
-          appId: "QLS2QSP47E",
-          apiKey: process.env.ALGOLIA_SEARCH_API_KEY,
-          indexName: "cosmos_network",
-          contextualSearch: false,
-        },
-      }),
+      algolia: {
+        appId: "QLS2QSP47E",
+        apiKey: "4d9feeb481e3cfef8f91bbc63e090042",
+        indexName: "cosmos_network",
+        contextualSearch: false,
+      },
     }),
   themes: ["@you54f/theme-github-codeblock"],
   plugins: [
