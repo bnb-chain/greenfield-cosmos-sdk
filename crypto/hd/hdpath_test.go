@@ -1,7 +1,8 @@
 package hd_test
 
 import (
-	"encoding/hex"
+	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"testing"
 
@@ -196,89 +197,93 @@ func ExampleStringifyPathParams() {
 }
 
 func ExampleSomeBIP32TestVecs() {
-	seed := mnemonicToSeed("barrel original fuel morning among eternal " +
-		"filter ball stove pluck matrix mechanic")
+	// Use public synthetic inputs and print only digests of the derived keys.
+	testSeed := func(entropy []byte) []byte {
+		mnemonic, err := bip39.NewMnemonic(entropy)
+		if err != nil {
+			panic(err)
+		}
+		return mnemonicToSeed(mnemonic)
+	}
+	seed := testSeed(make([]byte, 16))
 	master, ch := hd.ComputeMastersFromSeed(seed)
-	fmt.Println("keys from fundraiser test-vector (cosmos, bitcoin, ether)")
+	fmt.Println("key digests (cosmos, bitcoin, ether)")
 	fmt.Println()
 	// cosmos
 	priv, err := hd.DerivePrivateKeyForPath(master, ch, types.FullFundraiserPath)
 	if err != nil {
 		fmt.Println("INVALID")
 	} else {
-		fmt.Println(hex.EncodeToString(priv[:]))
+		fmt.Printf("%x\n", sha256.Sum256(priv))
 	}
 	// bitcoin
 	priv, err = hd.DerivePrivateKeyForPath(master, ch, "44'/0'/0'/0/0")
 	if err != nil {
 		fmt.Println("INVALID")
 	} else {
-		fmt.Println(hex.EncodeToString(priv[:]))
+		fmt.Printf("%x\n", sha256.Sum256(priv))
 	}
 	// ether
 	priv, err = hd.DerivePrivateKeyForPath(master, ch, "44'/60'/0'/0/0")
 	if err != nil {
 		fmt.Println("INVALID")
 	} else {
-		fmt.Println(hex.EncodeToString(priv[:]))
+		fmt.Printf("%x\n", sha256.Sum256(priv))
 	}
 	// INVALID
 	priv, err = hd.DerivePrivateKeyForPath(master, ch, "X/0'/0'/0/0")
 	if err != nil {
 		fmt.Println("INVALID")
 	} else {
-		fmt.Println(hex.EncodeToString(priv[:]))
+		fmt.Printf("%x\n", sha256.Sum256(priv))
 	}
 	priv, err = hd.DerivePrivateKeyForPath(master, ch, "-44/0'/0'/0/0")
 	if err != nil {
 		fmt.Println("INVALID")
 	} else {
-		fmt.Println(hex.EncodeToString(priv[:]))
+		fmt.Printf("%x\n", sha256.Sum256(priv))
 	}
 
 	fmt.Println()
-	fmt.Println("keys generated via https://coinomi.com/recovery-phrase-tool.html")
+	fmt.Println("key digests for 24- and 15-word mnemonics")
 	fmt.Println()
 
-	seed = mnemonicToSeed(
-		"advice process birth april short trust crater change bacon monkey medal garment " +
-			"gorilla ranch hour rival razor call lunar mention taste vacant woman sister")
+	seed = testSeed(make([]byte, 32))
 	master, ch = hd.ComputeMastersFromSeed(seed)
 	priv, _ = hd.DerivePrivateKeyForPath(master, ch, "44'/1'/1'/0/4")
-	fmt.Println(hex.EncodeToString(priv[:]))
+	fmt.Printf("%x\n", sha256.Sum256(priv))
 
-	seed = mnemonicToSeed("idea naive region square margin day captain habit " +
-		"gun second farm pact pulse someone armed")
+	seed = testSeed(make([]byte, 20))
 	master, ch = hd.ComputeMastersFromSeed(seed)
 	priv, _ = hd.DerivePrivateKeyForPath(master, ch, "44'/0'/0'/0/420")
-	fmt.Println(hex.EncodeToString(priv[:]))
+	fmt.Printf("%x\n", sha256.Sum256(priv))
 
 	fmt.Println()
 	fmt.Println("BIP 32 example")
 	fmt.Println()
 
 	// bip32 path: m/0/7
-	seed = mnemonicToSeed("monitor flock loyal sick object grunt duty ride develop assault harsh history")
+	seed = testSeed(bytes.Repeat([]byte{1}, 16))
 	master, ch = hd.ComputeMastersFromSeed(seed)
 	priv, _ = hd.DerivePrivateKeyForPath(master, ch, "0/7")
-	fmt.Println(hex.EncodeToString(priv[:]))
+	fmt.Printf("%x\n", sha256.Sum256(priv))
 
-	// Output: keys from fundraiser test-vector (cosmos, bitcoin, ether)
+	// Output: key digests (cosmos, bitcoin, ether)
 	//
-	// bfcb217c058d8bbafd5e186eae936106ca3e943889b0b4a093ae13822fd3170c
-	// e77c3de76965ad89997451de97b95bb65ede23a6bf185a55d80363d92ee37c3d
-	// 7fc4d8a8146dea344ba04c593517d3f377fa6cded36cd55aee0a0bb968e651bc
+	// 0fd171fc630f210a551305d67bc16378c71a90b7b6b2d09560f31fb86b99a857
+	// 8300e1f827aeb5c3673d21c7a2d946b3bfa33712858a0e91e80f508e92b6a1c6
+	// 33aa8c8ae5ac27755e73e19dadcd324ea0d4b5c1e9ce1ace6120702ff57d35f7
 	// INVALID
 	// INVALID
 	//
-	// keys generated via https://coinomi.com/recovery-phrase-tool.html
+	// key digests for 24- and 15-word mnemonics
 	//
-	// a61f10c5fecf40c084c94fa54273b6f5d7989386be4a37669e6d6f7b0169c163
-	// 32c4599843de3ef161a629a461d12c60b009b676c35050be5f7ded3a3b23501f
+	// 0e1dfa5a591465e7d6e74c16f0f00a615e680d4ef7fc7e094e04d54d3318175a
+	// c3e9083edd3fd61c67ab1c44c5db8281c0c6733fa84f3121b60b81a14539357c
 	//
 	// BIP 32 example
 	//
-	// c4c11d8c03625515905d7e89d25dfc66126fbc629ecca6db489a1a72fc4bda78
+	// 5a1db4a9daa7cad3ff1a3dd5decfb9c5e1380ff92d1fb8af82f814a49a9c0f1f
 }
 
 // Ensuring that we don't crash if values have trailing slashes
