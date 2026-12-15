@@ -1,7 +1,6 @@
 package hd_test
 
 import (
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -17,11 +16,12 @@ import (
 )
 
 type addrData struct {
-	MasterSHA256 string
-	SeedSHA256   string
-	PrivSHA256   string
-	Pub          string
-	Addr         string
+	Mnemonic string
+	Master   string
+	Seed     string
+	Priv     string
+	Pub      string
+	Addr     string
 }
 
 func TestFullFundraiserPath(t *testing.T) {
@@ -49,14 +49,16 @@ func TestFundraiserCompatibility(t *testing.T) {
 	hdToAddrTable := initFundraiserTestVectors(t)
 
 	for i, d := range hdToAddrTable {
+		privB, _ := hex.DecodeString(d.Priv)
 		pubB, _ := hex.DecodeString(d.Pub)
 		addrB, _ := hex.DecodeString(d.Addr)
+		seedB, _ := hex.DecodeString(d.Seed)
+		masterB, _ := hex.DecodeString(d.Master)
 
-		// Reproduce the public test vectors without storing wallet mnemonics.
-		entropy := sha256.Sum256([]byte(fmt.Sprintf("fundraiser test vector %d", i)))
-		mnemonic, err := bip39.NewMnemonic(entropy[:16])
-		require.NoError(t, err)
-		seed := bip39.NewSeed(mnemonic, "")
+		seed := bip39.NewSeed(d.Mnemonic, "")
+
+		t.Log("================================")
+		t.Logf("ROUND: %d MNEMONIC: %s", i, d.Mnemonic)
 
 		master, ch := hd.ComputeMastersFromSeed(seed)
 		priv, err := hd.DerivePrivateKeyForPath(master, ch, "m/44'/118'/0'/0/0")
@@ -65,10 +67,15 @@ func TestFundraiserCompatibility(t *testing.T) {
 		privKey := &secp256k1.PrivKey{Key: priv}
 		pub := privKey.PubKey()
 
-		// Compare against digests of the original test vectors without storing raw keys.
-		require.Equalf(t, d.SeedSHA256, fmt.Sprintf("%x", sha256.Sum256(seed)), "seed mismatch at vector %d", i)
-		require.Equalf(t, d.MasterSHA256, fmt.Sprintf("%x", sha256.Sum256(master[:])), "master mismatch at vector %d", i)
-		require.Equalf(t, d.PrivSHA256, fmt.Sprintf("%x", sha256.Sum256(priv[:])), "private key mismatch at vector %d", i)
+		t.Log("\tNODEJS GOLANG\n")
+		t.Logf("SEED \t%X %X\n", seedB, seed)
+		t.Logf("MSTR \t%X %X\n", masterB, master)
+		t.Logf("PRIV \t%X %X\n", privB, priv)
+		t.Logf("PUB  \t%X %X\n", pubB, pub)
+
+		require.Equal(t, seedB, seed)
+		require.Equal(t, master[:], masterB, fmt.Sprintf("Expected masters to match for %d", i))
+		require.Equal(t, priv[:], privB, "Expected priv keys to match")
 		pubBFixed := make([]byte, secp256k1.PubKeySize)
 		copy(pubBFixed, pubB)
 		require.Equal(t, pub, &secp256k1.PubKey{Key: pubBFixed}, fmt.Sprintf("Expected pub keys to match for %d", i))
