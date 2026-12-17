@@ -226,6 +226,9 @@ func (k Keeper) handleMultiMessagePackage(
 	crash = false
 	result = sdk.ExecuteResult{}
 	ackMessages := make([][]byte, 0)
+	// The write set is consensus state. Keep historical replay unchanged until
+	// the application activates the coordinated upgrade.
+	isolateWrites := ctx.IsUpgraded(sdk.OracleMultiMessageAtomicity)
 	for i, message := range messages {
 		channelId, msgBytes, ackRelayFee, err := DecodeMessage(message)
 		if err != nil {
@@ -248,10 +251,21 @@ func (k Keeper) handleMultiMessagePackage(
 			AckRelayerFee: ackRelayFee,
 		}
 
+		msgCtx := ctx
+		var commit func()
+		if isolateWrites {
+			msgCtx, commit = ctx.CacheContext()
+		}
+
 		payload := append(make([]byte, sdk.SynPackageHeaderLength), msgBytes...)
-		crashSingleMsg, resultSingleMsg := executeClaim(ctx, crossChainApp, srcChainId, 0, payload, &msgHeader)
+		crashSingleMsg, resultSingleMsg := executeClaim(msgCtx, crossChainApp, srcChainId, 0, payload, &msgHeader)
 		if crashSingleMsg {
 			return true, resultSingleMsg
+		}
+		// Discard failed writes and events, but still include the application's
+		// failure acknowledgement below. Successful siblings remain in the batch cache.
+		if commit != nil && resultSingleMsg.IsOk() {
+			commit()
 		}
 
 		if len(resultSingleMsg.Payload) != 0 {
